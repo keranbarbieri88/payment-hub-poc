@@ -25,7 +25,7 @@ Construir e validar o núcleo de negócio (`domain` + regras de orquestração e
 | :--- | :--- |
 | `Tenant` | Enum dos *tenants* suportados no hub: `ALURA`, `FIAP`, `PM3`, `STARTSE`, `LUMINA`. |
 | `PaymentMethod` | Enum dos meios de pagamento: `CREDIT_CARD`, `PIX`, `NUPAY`, `PAYPAL`. |
-| `GatewayType` | Enum dos provedores/orquestradores: `MALGA`, `BRAINTREE`, `NUPAY`, `PAYPAL`. |
+| `GatewayType` | Enum dos provedores/orquestradores: `MALGA`, `BRAINTREE`, `NUPAY`, `PAYPAL`, `FIAP_LEGACY`, `STARTSE_LEGACY`. |
 | `TenantPolicy` | Enum declarativo que centraliza as regras comerciais e de roteamento por marca, validando meio permitido, limites de parcelas e selecionando o `GatewayType`. |
 | `PricingCalculator` | Motor de cálculo financeiro em `BigDecimal` (`scale = 2`, `RoundingMode.HALF_UP`). Aplica cupom, regra condicional de desconto Pix e distribui eventuais centavos de resto na 1ª parcela. |
 | `PriceQuote` | `record` imutável com o resumo da cotação (`subtotal`, `couponDiscount`, `pixDiscount`, `total`, `routedGateway` e lista de `Installment`). |
@@ -48,6 +48,8 @@ Construir e validar o núcleo de negócio (`domain` + regras de orquestração e
 | `MalgaPixGatewayAdapter` | Implementa `PaymentGatewayPort` para `(MALGA, PIX)`, simulando retorno assíncrono com payload QR Code (`PendingAction`). |
 | `NuPayGatewayAdapter` | Implementa `PaymentGatewayPort` para `(NUPAY, NUPAY)`, simulando URL de redirecionamento (`PendingAction`). |
 | `PayPalGatewayAdapter` | Implementa `PaymentGatewayPort` para `(PAYPAL, PAYPAL)`, simulando URL de checkout (`PendingAction`). |
+| `FiapLegacyGatewayAdapter` | Implementa `PaymentGatewayPort` para `(FIAP_LEGACY, CREDIT_CARD/PIX)`, representando o legado da FIAP antes da migração gradual (*Strangler Fig*) para `MALGA`. |
+| `StartSeLegacyGatewayAdapter` | Implementa `PaymentGatewayPort` para `(STARTSE_LEGACY, CREDIT_CARD/PIX)`, representando a API legada da StartSe (`gatewayPayment: "C"`) antes da migração para `MALGA`. |
 
 ---
 
@@ -58,9 +60,9 @@ Construir e validar o núcleo de negócio (`domain` + regras de orquestração e
 | Tenant | Meios Permitidos | Desconto Pix | Pix Acumula com Cupom? | Parcelas Máx. (Cartão / NuPay) | Roteamento de Gateway |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **ALURA** | `CREDIT_CARD`, `PIX`, `NUPAY`, `PAYPAL` | `5%` (`0.05`) | Sim | `12x` / `24x` | Cartão & Pix → `MALGA`; NuPay → `NUPAY`; PayPal → `PAYPAL` |
-| **FIAP** | `CREDIT_CARD`, `PIX`, `NUPAY` | `5%` (`0.05`) | Sim | `12x` / `24x` | Cartão & Pix → `MALGA`; NuPay → `NUPAY` |
+| **FIAP** | `CREDIT_CARD`, `PIX`, `NUPAY` | `5%` (`0.05`) | Sim | `12x` / `24x` | Cartão & Pix → `FIAP_LEGACY`; NuPay → `NUPAY` |
 | **PM3** | `CREDIT_CARD`, `PIX`, `NUPAY` | `10%` (`0.10`) | Sim | `12x` / `24x` | Cartão & Pix → `MALGA`; NuPay → `NUPAY` |
-| **STARTSE** | `CREDIT_CARD`, `PIX` | `5%` (`0.05`) | **Não** | `12x` / — | Cartão & Pix → `MALGA` |
+| **STARTSE** | `CREDIT_CARD`, `PIX` | `5%` (`0.05`) | **Não** | `12x` / — | Cartão & Pix → `STARTSE_LEGACY` |
 | **LUMINA** | `CREDIT_CARD` | `0%` | Não | `12x` / — | Cartão → `MALGA` |
 
 ### Fluxo de Atuação (`PricingCalculator` + `PaymentGatewayPort`)

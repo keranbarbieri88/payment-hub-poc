@@ -4,5 +4,7 @@ public enum GatewayType {
     MALGA,
     BRAINTREE,
     NUPAY,
-    PAYPAL
+    PAYPAL,
+    FIAP_LEGACY,
+    STARTSE_LEGACY
 }

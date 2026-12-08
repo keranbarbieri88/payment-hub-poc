@@ -19,6 +19,18 @@ class TenantPolicyTest {
     }
 
     @Test
+    void shouldRouteFiapAndStartSeToLegacyGatewaysUntilMigratedToMalga() {
+        TenantPolicy fiap = TenantPolicy.forTenant(Tenant.FIAP);
+        TenantPolicy startSe = TenantPolicy.forTenant(Tenant.STARTSE);
+
+        assertEquals(GatewayType.FIAP_LEGACY, fiap.resolveGateway(PaymentMethod.CREDIT_CARD));
+        assertEquals(GatewayType.FIAP_LEGACY, fiap.resolveGateway(PaymentMethod.PIX));
+        assertEquals(GatewayType.NUPAY, fiap.resolveGateway(PaymentMethod.NUPAY));
+        assertEquals(GatewayType.STARTSE_LEGACY, startSe.resolveGateway(PaymentMethod.CREDIT_CARD));
+        assertEquals(GatewayType.STARTSE_LEGACY, startSe.resolveGateway(PaymentMethod.PIX));
+    }
+
+    @Test
     void shouldRejectPixAndNuPayForLumina() {
         TenantPolicy lumina = TenantPolicy.forTenant(Tenant.LUMINA);
 
@@ -35,5 +47,19 @@ class TenantPolicyTest {
 
         assertThrows(DomainException.class, () -> pm3.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 13));
         assertThrows(DomainException.class, () -> pm3.validatePaymentMethodAndInstallments(PaymentMethod.PIX, 2));
+    }
+
+    @Test
+    void shouldAllowOnlyClosedInstallmentPlansForFiapCreditCard() {
+        TenantPolicy fiap = TenantPolicy.forTenant(Tenant.FIAP);
+
+        fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 1);
+        fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 12);
+        fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 18);
+        fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 24);
+
+        assertThrows(DomainException.class, () -> fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 15));
+        assertThrows(DomainException.class, () -> fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 6));
+        assertThrows(DomainException.class, () -> fiap.validatePaymentMethodAndInstallments(PaymentMethod.CREDIT_CARD, 25));
     }
 }

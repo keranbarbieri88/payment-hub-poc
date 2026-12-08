@@ -18,7 +18,7 @@ public enum TenantPolicy {
             Set.of(PaymentMethod.CREDIT_CARD, PaymentMethod.PIX, PaymentMethod.NUPAY, PaymentMethod.PAYPAL),
             new BigDecimal("0.05"),
             true,
-            12,
+            Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
             Map.of(
                     PaymentMethod.CREDIT_CARD, GatewayType.MALGA,
                     PaymentMethod.PIX, GatewayType.MALGA,
@@ -32,10 +32,10 @@ public enum TenantPolicy {
             Set.of(PaymentMethod.CREDIT_CARD, PaymentMethod.PIX, PaymentMethod.NUPAY),
             new BigDecimal("0.05"),
             true,
-            12,
+            Set.of(1, 12, 18, 24),
             Map.of(
-                    PaymentMethod.CREDIT_CARD, GatewayType.MALGA,
-                    PaymentMethod.PIX, GatewayType.MALGA,
+                    PaymentMethod.CREDIT_CARD, GatewayType.FIAP_LEGACY,
+                    PaymentMethod.PIX, GatewayType.FIAP_LEGACY,
                     PaymentMethod.NUPAY, GatewayType.NUPAY
             )
     ),
@@ -45,7 +45,7 @@ public enum TenantPolicy {
             Set.of(PaymentMethod.CREDIT_CARD, PaymentMethod.PIX, PaymentMethod.NUPAY),
             new BigDecimal("0.10"),
             true,
-            12,
+            Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
             Map.of(
                     PaymentMethod.CREDIT_CARD, GatewayType.MALGA,
                     PaymentMethod.PIX, GatewayType.MALGA,
@@ -58,10 +58,10 @@ public enum TenantPolicy {
             Set.of(PaymentMethod.CREDIT_CARD, PaymentMethod.PIX),
             new BigDecimal("0.05"),
             false, // Observed in StartSe API: disabledDiscountPix=true when a coupon is applied
-            12,
+            Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
             Map.of(
-                    PaymentMethod.CREDIT_CARD, GatewayType.MALGA,
-                    PaymentMethod.PIX, GatewayType.MALGA
+                    PaymentMethod.CREDIT_CARD, GatewayType.STARTSE_LEGACY,
+                    PaymentMethod.PIX, GatewayType.STARTSE_LEGACY
             )
     ),
 
@@ -70,7 +70,7 @@ public enum TenantPolicy {
             Set.of(PaymentMethod.CREDIT_CARD), // Observed on Lumina B2C: Credit Card only
             BigDecimal.ZERO,
             false,
-            12,
+            Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
             Map.of(
                     PaymentMethod.CREDIT_CARD, GatewayType.MALGA
             )
@@ -80,7 +80,7 @@ public enum TenantPolicy {
     private final Set<PaymentMethod> allowedMethods;
     private final BigDecimal pixDiscountRate;
     private final boolean pixDiscountAllowedWithCoupon;
-    private final int maxCreditCardInstallments;
+    private final Set<Integer> allowedCreditCardInstallments;
     private final Map<PaymentMethod, GatewayType> gatewayRouting;
 
     TenantPolicy(
@@ -88,14 +88,14 @@ public enum TenantPolicy {
             Set<PaymentMethod> allowedMethods,
             BigDecimal pixDiscountRate,
             boolean pixDiscountAllowedWithCoupon,
-            int maxCreditCardInstallments,
+            Set<Integer> allowedCreditCardInstallments,
             Map<PaymentMethod, GatewayType> gatewayRouting
     ) {
         this.tenant = tenant;
         this.allowedMethods = Set.copyOf(allowedMethods);
         this.pixDiscountRate = pixDiscountRate;
         this.pixDiscountAllowedWithCoupon = pixDiscountAllowedWithCoupon;
-        this.maxCreditCardInstallments = maxCreditCardInstallments;
+        this.allowedCreditCardInstallments = Set.copyOf(allowedCreditCardInstallments);
         this.gatewayRouting = new EnumMap<>(gatewayRouting);
     }
 
@@ -119,14 +119,25 @@ public enum TenantPolicy {
         if (installments < 1) {
             throw new DomainException("Installments must be at least 1");
         }
-        int maxAllowed = switch (method) {
-            case CREDIT_CARD -> maxCreditCardInstallments;
-            case NUPAY -> 24;
-            case PIX, PAYPAL -> 1;
-        };
-        if (installments > maxAllowed) {
-            throw new DomainException("Installments (%d) exceed maximum (%d) for %s on %s"
-                    .formatted(installments, maxAllowed, method, tenant));
+        switch (method) {
+            case CREDIT_CARD -> {
+                if (!allowedCreditCardInstallments.contains(installments)) {
+                    throw new DomainException("Installments (%d) not allowed for %s on %s"
+                            .formatted(installments, method, tenant));
+                }
+            }
+            case NUPAY -> {
+                if (installments > 24) {
+                    throw new DomainException("Installments (%d) exceed maximum (24) for %s on %s"
+                            .formatted(installments, method, tenant));
+                }
+            }
+            case PIX, PAYPAL -> {
+                if (installments > 1) {
+                    throw new DomainException("Installments (%d) exceed maximum (1) for %s on %s"
+                            .formatted(installments, method, tenant));
+                }
+            }
         }
     }
 
@@ -150,7 +161,7 @@ public enum TenantPolicy {
         return pixDiscountAllowedWithCoupon;
     }
 
-    public int maxCreditCardInstallments() {
-        return maxCreditCardInstallments;
+    public Set<Integer> allowedCreditCardInstallments() {
+        return allowedCreditCardInstallments;
     }
 }
