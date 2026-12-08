@@ -1,0 +1,44 @@
+package com.alun.paymenthub.application.gateway;
+
+import com.alun.paymenthub.application.port.out.PaymentGatewayPort;
+import com.alun.paymenthub.domain.exception.DomainException;
+import com.alun.paymenthub.domain.model.GatewayType;
+import com.alun.paymenthub.domain.model.PaymentMethod;
+import com.alun.paymenthub.infrastructure.adapter.out.gateway.MalgaCreditCardGatewayAdapter;
+import com.alun.paymenthub.infrastructure.adapter.out.gateway.MalgaPixGatewayAdapter;
+import com.alun.paymenthub.infrastructure.adapter.out.gateway.NuPayGatewayAdapter;
+import com.alun.paymenthub.infrastructure.adapter.out.gateway.PayPalGatewayAdapter;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class PaymentGatewayFactoryTest {
+
+    private final PaymentGatewayFactory factory = new PaymentGatewayFactory(List.of(
+            new MalgaCreditCardGatewayAdapter(),
+            new MalgaPixGatewayAdapter(),
+            new NuPayGatewayAdapter(),
+            new PayPalGatewayAdapter()
+    ));
+
+    @Test
+    void shouldResolveExpectedAdapterForGatewayAndMethod() {
+        PaymentGatewayPort cc = factory.resolve(GatewayType.MALGA, PaymentMethod.CREDIT_CARD);
+        PaymentGatewayPort pix = factory.resolve(GatewayType.MALGA, PaymentMethod.PIX);
+        PaymentGatewayPort nupay = factory.resolve(GatewayType.NUPAY, PaymentMethod.NUPAY);
+        PaymentGatewayPort paypal = factory.resolve(GatewayType.PAYPAL, PaymentMethod.PAYPAL);
+
+        assertInstanceOf(MalgaCreditCardGatewayAdapter.class, cc);
+        assertInstanceOf(MalgaPixGatewayAdapter.class, pix);
+        assertInstanceOf(NuPayGatewayAdapter.class, nupay);
+        assertInstanceOf(PayPalGatewayAdapter.class, paypal);
+    }
+
+    @Test
+    void shouldThrowDomainExceptionWhenNoAdapterSupportsCombination() {
+        assertThrows(DomainException.class, () -> factory.resolve(GatewayType.BRAINTREE, PaymentMethod.CREDIT_CARD));
+    }
+}
