@@ -60,7 +60,7 @@ Construir e validar o núcleo de negócio (`domain` + regras de orquestração e
 | Tenant | Meios Permitidos | Desconto Pix | Pix Acumula com Cupom? | Parcelas Máx. (Cartão / NuPay) | Roteamento de Gateway |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **ALURA** | `CREDIT_CARD`, `PIX`, `NUPAY`, `PAYPAL` | `5%` (`0.05`) | Sim | `12x` / `24x` | Cartão & Pix → `MALGA`; NuPay → `NUPAY`; PayPal → `PAYPAL` |
-| **FIAP** | `CREDIT_CARD`, `PIX`, `NUPAY` | `5%` (`0.05`) | Sim | `12x` / `24x` | Cartão & Pix → `FIAP_LEGACY`; NuPay → `NUPAY` |
+| **FIAP** | `CREDIT_CARD`, `PIX`, `NUPAY` | `5%` (`0.05`) | Sim | `12x` / `18x` / `24x` | Cartão & Pix → `FIAP_LEGACY`; NuPay → `NUPAY` |
 | **PM3** | `CREDIT_CARD`, `PIX`, `NUPAY` | `10%` (`0.10`) | Sim | `12x` / `24x` | Cartão & Pix → `MALGA`; NuPay → `NUPAY` |
 | **STARTSE** | `CREDIT_CARD`, `PIX` | `5%` (`0.05`) | **Não** | `12x` / — | Cartão & Pix → `STARTSE_LEGACY` |
 | **LUMINA** | `CREDIT_CARD` | `0%` | Não | `12x` / — | Cartão → `MALGA` |

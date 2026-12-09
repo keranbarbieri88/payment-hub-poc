@@ -62,7 +62,7 @@ class CheckoutControllerTest {
                 """;
 
         mockMvc.perform(post("/api/v1/checkout/quote")
-                        .header("X-Tenant-Id", "ALURA")
+                        .header("X-Tenant-Id", "alura")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isOk())

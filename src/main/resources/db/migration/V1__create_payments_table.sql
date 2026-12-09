@@ -1,0 +1,21 @@
+CREATE TABLE payments (
+    id                      UUID PRIMARY KEY,
+    tenant_id               VARCHAR(32)    NOT NULL,
+    idempotency_key         VARCHAR(128)   NOT NULL,
+    request_hash            VARCHAR(64)    NOT NULL,
+    payment_method          VARCHAR(32)    NOT NULL,
+    routed_gateway          VARCHAR(32)    NOT NULL,
+    status                  VARCHAR(32)    NOT NULL,
+    subtotal                NUMERIC(19, 2) NOT NULL,
+    coupon_discount         NUMERIC(19, 2) NOT NULL,
+    pix_discount            NUMERIC(19, 2) NOT NULL,
+    total_amount            NUMERIC(19, 2) NOT NULL,
+    installments            INT            NOT NULL,
+    external_transaction_id VARCHAR(128),
+    action_payload          TEXT,
+    failure_reason          TEXT,
+    created_at              TIMESTAMPTZ    NOT NULL,
+    updated_at              TIMESTAMPTZ    NOT NULL,
+    version                 BIGINT         NOT NULL DEFAULT 0,
+    CONSTRAINT uk_payments_tenant_idempotency UNIQUE (tenant_id, idempotency_key)
+);

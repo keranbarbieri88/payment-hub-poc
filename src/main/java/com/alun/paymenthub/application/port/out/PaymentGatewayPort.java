@@ -7,6 +7,9 @@ import com.alun.paymenthub.domain.model.PaymentMethod;
 
 /**
  * Essential output port #1: abstracts external payment acquirers/orchestrators.
+ * Dependency Inversion:
+ *  Before: Domain -> depends on -> Malga
+ *  After: Domain -> define PaymentGatewayPort <- MalgaAdapter
  */
 public interface PaymentGatewayPort {
 
