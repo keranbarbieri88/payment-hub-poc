@@ -11,3 +11,10 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+
+webhook:
+  hmac-secret: ${WEBHOOK_HMAC_SECRET:alun-dev-webhook-secret}
+
+outbox:
+  relay:
+    fixed-delay-ms: 5000

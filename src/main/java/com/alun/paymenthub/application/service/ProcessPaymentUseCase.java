@@ -7,6 +7,7 @@ import com.alun.paymenthub.application.port.out.PaymentGatewayPort;
 import com.alun.paymenthub.application.port.out.PaymentRepositoryPort;
 import com.alun.paymenthub.domain.exception.DomainException;
 import com.alun.paymenthub.domain.exception.IdempotencyConflictException;
+import com.alun.paymenthub.domain.model.OutboxEvent;
 import com.alun.paymenthub.domain.model.Payment;
 import com.alun.paymenthub.domain.model.PaymentMethod;
 import com.alun.paymenthub.domain.model.PaymentStatus;
@@ -79,16 +80,21 @@ public class ProcessPaymentUseCase {
                 normalizedKey
         ));
 
+        OutboxEvent outboxEvent = null;
         switch (result) {
-            case GatewayChargeResult.Approved approved ->
-                    processingPayment.markApproved(approved.externalTransactionId());
+            case GatewayChargeResult.Approved approved -> {
+                processingPayment.markApproved(approved.externalTransactionId());
+                String payload = "{\"paymentId\":\"%s\",\"tenant\":\"%s\",\"amount\":%s,\"gateway\":\"%s\"}"
+                        .formatted(processingPayment.id(), tenant, quote.total().toPlainString(), quote.routedGateway());
+                outboxEvent = OutboxEvent.pending(processingPayment.id(), tenant, "PAYMENT_APPROVED", payload);
+            }
             case GatewayChargeResult.PendingAction pending ->
                     processingPayment.markPendingAction(pending.externalTransactionId(), pending.qrCodeOrRedirectUrl());
             case GatewayChargeResult.Declined declined ->
                     processingPayment.markFailed(declined.reason());
         }
 
-        Payment saved = paymentRepository.save(processingPayment);
+        Payment saved = paymentRepository.saveWithOutbox(processingPayment, outboxEvent);
         return new ProcessPaymentResult(saved, false);
     }
 

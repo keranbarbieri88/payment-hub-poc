@@ -103,14 +103,21 @@ public class Payment {
     }
 
     public void markApproved(String externalTransactionId) {
-        ensureProcessing();
-        this.status = PaymentStatus.APPROVED;
-        this.externalTransactionId = externalTransactionId;
-        this.updatedAt = Instant.now();
+        switch (this.status) {
+            case PROCESSING, PENDING_ACTION -> {
+                this.status = PaymentStatus.APPROVED;
+                this.externalTransactionId = externalTransactionId;
+                this.updatedAt = Instant.now();
+            }
+            case APPROVED, FAILED, REFUNDED -> throw new DomainException(
+                    "Invalid state transition: %s -> APPROVED".formatted(this.status));
+        }
     }
 
     public void markPendingAction(String externalTransactionId, String actionPayload) {
-        ensureProcessing();
+        if (this.status != PaymentStatus.PROCESSING) {
+            throw new DomainException("Invalid state transition: %s -> PENDING_ACTION".formatted(this.status));
+        }
         this.status = PaymentStatus.PENDING_ACTION;
         this.externalTransactionId = externalTransactionId;
         this.actionPayload = actionPayload;
@@ -118,15 +125,34 @@ public class Payment {
     }
 
     public void markFailed(String reason) {
-        ensureProcessing();
-        this.status = PaymentStatus.FAILED;
-        this.failureReason = reason;
-        this.updatedAt = Instant.now();
+        switch (this.status) {
+            case PROCESSING, PENDING_ACTION -> {
+                this.status = PaymentStatus.FAILED;
+                this.failureReason = reason;
+                this.updatedAt = Instant.now();
+            }
+            case APPROVED, FAILED, REFUNDED -> throw new DomainException(
+                    "Invalid state transition: %s -> FAILED".formatted(this.status));
+        }
     }
 
-    private void ensureProcessing() {
-        if (this.status != PaymentStatus.PROCESSING) {
-            throw new DomainException("Invalid transition from status %s".formatted(this.status));
+    public void markRefunded(String reason) {
+        switch (this.status) {
+            case APPROVED -> {
+                this.status = PaymentStatus.REFUNDED;
+                this.failureReason = reason;
+                this.updatedAt = Instant.now();
+            }
+            case PROCESSING, PENDING_ACTION, FAILED, REFUNDED -> throw new DomainException(
+                    "Invalid state transition: %s -> REFUNDED".formatted(this.status));
+        }
+    }
+
+    public void applyWebhook(PaymentWebhookEvent event) {
+        switch (event) {
+            case PaymentWebhookEvent.Approved approved -> markApproved(approved.externalTransactionId());
+            case PaymentWebhookEvent.Failed failed -> markFailed(failed.reason());
+            case PaymentWebhookEvent.Refunded refunded -> markRefunded(refunded.reason());
         }
     }
 

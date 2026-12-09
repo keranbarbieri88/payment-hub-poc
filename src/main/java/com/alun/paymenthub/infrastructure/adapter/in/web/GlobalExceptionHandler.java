@@ -2,6 +2,7 @@ package com.alun.paymenthub.infrastructure.adapter.in.web;
 
 import com.alun.paymenthub.domain.exception.DomainException;
 import com.alun.paymenthub.domain.exception.IdempotencyConflictException;
+import com.alun.paymenthub.domain.exception.InvalidWebhookSignatureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -16,6 +17,12 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidWebhookSignatureException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidWebhookSignature(InvalidWebhookSignatureException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ErrorResponse.of(HttpStatus.UNAUTHORIZED, "Invalid Webhook Signature", ex.getMessage()));
+    }
 
     @ExceptionHandler(IdempotencyConflictException.class)
     public ResponseEntity<ErrorResponse> handleConflictException(IdempotencyConflictException ex) {
